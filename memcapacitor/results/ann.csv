@@ -1,0 +1,2 @@
+tag,fix,epochs,N,Ntest,threads,train_time,final_loss,rmse_python,sim,host,hspice_runtime,hspice_cpu_time,rmse_spice_all
+ann_fixed_ep500,1,500,23126,25624,10,87.41833662986755,0.0003670333535410464,2.2341758784559023,hspice,xeon,0.6333333333333333,0.5866666666666667,3.627922826291358

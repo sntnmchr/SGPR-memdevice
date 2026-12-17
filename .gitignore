@@ -1,0 +1,13 @@
+__pycache__/
+/memristor/runs/
+/memristor/results/
+/memristor/figs/
+/memcapacitor/sgpr_memcapacitor/results/
+/memcapacitor/sgpr_memcapacitor/spice/runs/
+/memcapacitor/ANN_memcapacitor/results/
+/memcapacitor/ANN_memcapacitor/spice/runs_ann/
+/memcapacitor/MNIST_noise/spice/runs_nn/
+tfenv/
+*.log
+log_python.txt
+log_hspice.txt

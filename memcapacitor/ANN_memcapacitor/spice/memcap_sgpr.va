@@ -1,0 +1,115 @@
+`include "constants.vams"
+`include "disciplines.vams"
+`include "./fc1_weight.va"
+`include "./fc1_bias.va"
+`include "./fc2_weight.va"
+`include "./fc2_bias.va"
+`include "./gp_utils.va"
+
+module memcap(Nt, Nb);
+
+	inout Nt, Nb;
+	electrical Nt, Nb, s_out, q_out;
+
+	parameter integer count_ini = 1 from[1:inf];
+	parameter real fc1_weight[0:127] = `fc1_weight;
+	parameter real fc1_bias[0:63] = `fc1_bias;
+	parameter real fc2_weight[0:63] = `fc2_weight;
+	parameter real fc2_bias[0:0] = `fc2_bias;
+	parameter real tstep = 1e-9 from (0:inf);	// Max. internal timestep (s)
+
+	real c_time;	// Current timestep (s)
+	real p_time;	// Previous timestep (s)
+
+	real newX[0:1];
+	real i,j,k;
+	real p_out;
+	real S;
+	real X_1[0:0][0:1];
+	real X_2[0:63][0:0];
+	real XW_1[0:63][0:0];
+	real XW_2[0:0][0:0];
+	real z_1[0:63][0:0];
+	real W_1[0:63][0:1];
+	real b_1[0:0][0:63];
+	real W_2[0:0][0:63];
+	real b_2[0:0][0:0];
+	real Y[0:0][0:0];	
+
+
+	integer Count;
+
+	real V_max;
+	// 直前の電圧を保持するための変数
+	real V_prev;
+	real slope;
+
+
+	analog begin
+
+		// 最初のStateをセット
+		@(initial_step)  begin
+			S = -10;
+			V_prev = 0;
+			Count = count_ini;
+		end
+
+		$bound_step(tstep);	// Bound the time step
+		c_time = $abstime;
+		V_max = V(Nt,Nb);
+
+		// 単位時間あたりの電圧の傾きを計算
+		slope = (V_max - V_prev) / (c_time - p_time);
+
+		// 状態生成部分
+		// 電圧が10のときは状態を0にする
+		if (V_max > 9.5)
+			S = 10;
+
+		// 電圧が-10のときは状態を-10にする
+		else if (V_max < -9.5)
+			S = -10 ;	
+
+		// 状態が0ときは電圧の傾きを見て状態を変える
+		else if (S == -10) begin
+			if (slope < 0)
+				S = V_prev;
+		end
+
+		// 電圧の傾きが正になったとき状態を正から負に変える
+		else if (S !=-10 && S > 0) begin
+			if (slope > 0 )
+				S = -S;
+		end	
+
+		// ANN実装部分
+		newX[0] = S;
+		newX[1] = V(Nt,Nb) / 2.4 ;
+
+
+		`matrix(newX, X_1, 1, 2);
+	    `matrix(fc1_weight, W_1, 64, 2);
+  		`matrix(fc1_bias, b_1, 1, 64);
+  		`matrix(fc2_weight, W_2, 1, 64);
+  		`matrix(fc2_bias, b_2, 1, 1);
+
+
+		`dot(W_1, X_1, XW_1, 64, 2, 1);
+		`add(XW_1, b_1, z_1, 64, 1);
+		`tanh(z_1 , X_2, 64, 1);
+		`dot(W_2, X_2, XW_2, 1, 64, 1);
+		`add(XW_2, b_2, Y, 1, 1);
+		p_out = Y[0][0] / pow(10,5);
+
+
+		I(Nt,Nb) <+ ddt(p_out);
+		V(q_out) <+ p_out;
+		V(s_out) <+ S;
+
+		V_prev = V(Nt,Nb);
+		p_time = $abstime;
+
+
+	end
+	
+endmodule

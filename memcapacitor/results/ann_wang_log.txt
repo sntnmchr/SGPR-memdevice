@@ -1,0 +1,22 @@
+==== ann_wang  (2026-12-16 14:19:45, host xeon, load average 40.51 39.80 37.54)
+  python 3.12.3  torch 2.15.0+cu132  numpy 2.5.3  pandas 3.0.5
+  PrimeSim HSPICE -- U-2023.03-SP1 linux64 (May 21 2023 8210313)
+  check with the untrained network (LeakyReLU written as 'if'): runtime 63.53 s (not counted)
+    difference between HSPICE and the network evaluated in Python: median 2.39e-03, 99th percentile 4.94e-03 uC/cm^2
+  reference RBF_Z300_none_f64b : runtime 1.2633 s (mean of 3 runs: 1.24 1.25 1.30)
+  reference RBF_Z3000_none_f64b : runtime 6.6767 s (mean of 3 runs: 6.78 6.59 6.66)
+  training (10 threads, load average 45.62 41.84 38.52)
+    epoch 20  validation loss 3.620e-04  best 2.311e-04 at epoch 14  (23 s)
+    epoch 40  validation loss 1.336e-04  best 1.306e-04 at epoch 37  (47 s)
+    epoch 60  validation loss 1.973e-04  best 1.010e-04 at epoch 53  (72 s)
+    epoch 80  validation loss 1.928e-04  best 6.788e-05 at epoch 73  (97 s)
+    epoch 100  validation loss 7.898e-05  best 6.555e-05 at epoch 91  (121 s)
+    epoch 120  validation loss 6.094e-05  best 6.094e-05 at epoch 120  (145 s)
+    epoch 140  validation loss 1.212e-04  best 6.094e-05 at epoch 120  (169 s)
+    epoch 160  validation loss 1.325e-04  best 6.094e-05 at epoch 120  (194 s)
+    epoch 170  validation loss 1.000e-04  best 6.094e-05 at epoch 120  (206 s)
+  HSPICE runtimes: 60.11 58.97 58.01 s
+  difference between HSPICE and the network evaluated in Python: median 2.58e-03, 99th percentile 3.84e-02 uC/cm^2
+  parameters=82939 epochs=170 (best 120) train=205.70s runtime=59.03 rmse_spice=2.299 (after 250 us: 2.062) rmse_python=0.649 (training file: 0.647) [uC/cm^2]
+results: sgpr_memcapacitor/results/rerun_f64b/ann_wang.csv
+finished (2026-12-16 14:27:58, load average 41.02 43.70 41.00)

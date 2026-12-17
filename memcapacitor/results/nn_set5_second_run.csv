@@ -1,0 +1,2 @@
+dataset,set,sim,host,model_dir,Z,tstep,delmax,runtime,energy_nJ,energy_rise_nJ,energy_fall_nJ,correct,predicted,margin_0,margin_1,margin_2,margin_3,margin_4,margin_5,margin_6,margin_7,margin_8,margin_9
+mnist,5,hspice,xeon,sgpr_memcapacitor/spice/runs/RBF_Z300_none_all_ls2/includes,300,1us,,6176.05,6.1968076,674.5577,668.3632000000001,10,0 1 2 3 4 5 6 7 8 9,0.19030692845858718,0.06287735035363116,0.17807563427477258,0.025554157390378345,0.16942463477116954,0.06695524037575977,0.08233829023514759,0.10006231638921034,0.1197487239890067,0.09112729018321472

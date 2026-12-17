@@ -1,0 +1,9 @@
+`define N $N
+`define X_DIM $X_DIM
+
+`define LENGTHSCALE {\
+$LENGTHSCALE
+}
+
+`define VARIANCE $VARIANCE
+
