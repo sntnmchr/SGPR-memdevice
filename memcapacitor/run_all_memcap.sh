@@ -17,6 +17,7 @@
 #   7  figures and rerun_results.tar.gz
 #   8  RMSE for several length scales of the state S (RBF, Z = 300, without optimization, without HSPICE)
 #   9  RMSE of the two ANNs for the training points and for the other points (stored weights, no training)
+#  10  RMSE for three layouts of the initial inducing points (RBF, without optimization, without HSPICE)
 # The ANN with four hidden layers is run separately with run_ann_wang.py.
 #
 # LS_S is the length scale of the state S (initial value; it is kept without optimization).
@@ -31,7 +32,7 @@ DTYPE=${DTYPE:-float32}; SFX=${SFX:-}     # DTYPE=float64: training in double pr
 NN_Z=${NN_Z:-300}                       # number of inducing points of the device model in the crossbar circuit
 LS_S=${LS_S:-interval}                  # length scale of the state S (see above)
 OUT=${OUT:-$SGPR_ROOT/results/rerun}; mkdir -p "$OUT/figs"
-STEPS=${*:-1 2 3 4 5 6 8 9 7}
+STEPS=${*:-1 2 3 4 5 6 8 9 10 7}
 DRY=${DRY:-0}; D1=""; D2=""; [ "$DRY" = 1 ] && { D1="--dry-run"; D2="--emulate"; }      # DRY=1: no HSPICE (check of the scripts)
 SW="$PY $HERE/run_hspice_sweep.py --root $SGPR_ROOT --threads $THREADS --repeat $REPEAT --hspice $HSPICE --out $OUT/sweep.csv --dtype $DTYPE --ls-s $LS_S ${SFX:+--suffix $SFX} $D1"
 ALL=./data/fix/Memcap_PZT1-10V.csv
@@ -72,6 +73,10 @@ for s in $STEPS; do case $s in
 8) step 8 "length scale of the state (RBF, Z = 300, without optimization, without HSPICE)"
    for v in 0.5 1 1.5 2 3 4 6 8; do
      $SW --kernels RBF --Z 300 --stop none --ls-s $v --suffix _lsS$v$SFX --out $OUT/ls_sensitivity.csv --dry-run || exit 1; done ;;
+10) step 10 "layout of the initial inducing points (RBF, without optimization, without HSPICE)"
+   $SW --kernels RBF --Z 20 100 300 1000 --stop none --layout implemented --suffix _Limplemented$SFX --out $OUT/layout_sensitivity.csv --dry-run || exit 1
+   $SW --kernels RBF --Z 20 100 300 1000 --stop none --layout states3 --suffix _Lstates3$SFX --out $OUT/layout_sensitivity.csv --dry-run || exit 1
+   $SW --kernels RBF --Z 16 96 304 992 --stop none --layout training --suffix _Ltraining$SFX --out $OUT/layout_sensitivity.csv --dry-run || exit 1 ;;
 9) step 9 "ANNs: RMSE for the training points and for the other points"
    $PY $HERE/eval_ann_split.py --sgpr-root $SGPR_ROOT --ann-root $ANN_ROOT --out $OUT/ann_split.csv || echo "step 9 was not completed" ;;
 *) echo "unknown step $s"; exit 1 ;;

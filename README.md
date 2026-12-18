@@ -90,11 +90,11 @@ read_plot_data.py : The program that reads data executed by HSPICE and outputs f
 The scripts in `memcapacitor/` train the models, convert them into Verilog-A, run HSPICE, and collect the training time, the HSPICE runtime, and the errors in csv files. `ANN_memcapacitor/` and `MNIST_noise/` hold the Verilog-A modules and the templates that the scripts use for the ANN with one hidden layer and for the neural network circuit.
 
 ```sh
-$ DTYPE=float64 SFX=_ls2 bash memcapacitor/run_all_memcap.sh 1 2 3 4 5 6 8
+$ DTYPE=float64 SFX=_ls2 bash memcapacitor/run_all_memcap.sh 1 2 3 4 5 6 8 10
 $ python3 memcapacitor/run_ann_wang.py --sgpr-root memcapacitor/sgpr_memcapacitor --out ann_wang.csv --reference RBF_Z300_none_ls2 RBF_Z3000_none_ls2
 $ DTYPE=float64 SFX=_ls2 bash memcapacitor/run_all_memcap.sh 9 7
 ```
-Without optimization, the hyperparameters keep their initial values: a length scale of 1 for the electric field and, for the state S, the largest interval between adjacent values of S in the training data (`LS_S=interval`, the default; 2 for these data). `LS_S=1` gives the setting of `sgpr-train.py`. The files in `memcapacitor/results/` were obtained with these settings on 16 and 17 December 2026; `ann.csv` and `ann_wang_log.txt` are from an earlier run on the same machine, and the two ANNs were not trained again.
+Without optimization, the hyperparameters keep their initial values: a length scale of 1 for the electric field and, for the state S, the largest interval between adjacent values of S in the training data (`LS_S=interval`, the default; 2 for these data). `LS_S=1` gives the setting of `sgpr-train.py`. The initial inducing points follow the layout of `sgpr-train.py`: the Z points are divided equally into 20 groups, one at each of the states +-1, +-2, and +-4 to +-9 and two at each of the states +10 and -10, and the points of each group are at equal intervals of the electric field (`LAYOUT` in `run_hspice_sweep.py`). Step 10 compares this layout with two others (`--layout states3`: the second groups at +10 and -10 are placed at +3 and -3; `--layout training`: only the states of the training data, 16 groups). The files in `memcapacitor/results/` were obtained with these settings on 16 and 17 December 2026; `ann.csv` and `ann_wang_log.txt` are from an earlier run on the same machine, and the two ANNs were not trained again.
 
 The results are written to `memcapacitor/sgpr_memcapacitor/results/rerun/` and each run to `spice/runs*/` of the three directories. `DRY=1 bash memcapacitor/run_all_memcap.sh` skips HSPICE and uses a Python emulation of the Verilog-A modules to check the scripts. The GPR (step 3) requires 10 to 20 GB of memory.
 
@@ -113,6 +113,8 @@ ANN_memcapacitor/ : Network definition, Verilog-A module, and Verilog-A template
 MNIST_noise/ : Verilog-A module of the memcapacitor used in the neural network circuit (electrode area: 0.01 cm^2)
 results/sweep.csv : SGPR and GPR (run: <kernel>_Z<Z>_<none or full>; GPR_RBF_none: GPR; *_all: trained with all the measured data)
 results/ls_sensitivity.csv : RMSE for length scales of S from 0.5 to 8 (RBF, Z = 300, without optimization, without HSPICE)
+results/layout_sensitivity.csv : RMSE for three layouts of the initial inducing points (RBF, without optimization, without HSPICE;
+                                 run: RBF_Z<Z>_none_L<layout>). This file was calculated on another machine, and only its RMSE columns are used
 results/ann.csv : ANN with one hidden layer
 results/ann_wang_log.txt : Log of the ANN with four hidden layers (training time, HSPICE runtime, and RMSE in the last lines)
 results/ann_split.csv : RMSE of the two ANNs for all the points, the training points, and the other points

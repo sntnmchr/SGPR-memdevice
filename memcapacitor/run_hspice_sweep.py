@@ -25,6 +25,13 @@ Length scale of the kernel function (initial value; it is kept when --stop none 
   --ls-s interval  : the largest interval between adjacent values of S in the training file
   --ls-s <number>  : the given value
   --ls-e <number>  : value for the scaled electric field (default 1)
+Layout of the initial inducing points (the Z points are divided equally into the groups below; each
+group has one value of S and its points are at equal intervals of E):
+  --layout implemented : layout of sgpr-train.py (default). 20 groups: one at each of the states
+                         +-1, +-2, +-4 to +-9, and two at each of +10 and -10; none at +-3
+  --layout states3     : the second groups at +10 and -10 are placed at +3 and -3 (20 groups)
+  --layout training    : as states3, but only the states of the training file (16 groups for
+                         Memcap_PZT_train.csv; Z should be a multiple of the number of groups)
 rmse_python is calculated for all the points of the test file. rmse_python_train is for the points
 that are also in the training file, and rmse_python_unseen is for the other points.
 """
@@ -101,6 +108,18 @@ def length_scale_s(spec, train_file):
     return float(spec)
 
 
+def layout(name, train_file):
+    """Groups (state, lower E, upper E) of the initial inducing points."""
+    if name == "implemented":
+        return LAYOUT
+    lay = list(LAYOUT)
+    lay[4] = (3.0, 0.0, 1.2); lay[13] = (-3.0, 0.0, 4.2)      # the second groups at +10 and -10
+    if name == "training":
+        states = set(float(v) for v in pd.read_csv(train_file)["S"].unique())
+        lay = [g for g in lay if g[0] in states]
+    return lay
+
+
 def train_gpr(kname, train_file, threads, ls=(1.0, 1.0)):
     """GPR without sparsity and without optimization: the hyperparameters are kept at the same
     initial values as the SGPR (length scale 1, variance 1, noise 0.01), and the weight vector
@@ -142,7 +161,7 @@ def train_gpr(kname, train_file, threads, ls=(1.0, 1.0)):
     return model, info
 
 
-def train(kname, z, stop, train_file, threads, lr=0.01, epoc=500, ls=(1.0, 1.0)):
+def train(kname, z, stop, train_file, threads, lr=0.01, epoc=500, ls=(1.0, 1.0), lay=LAYOUT):
     import torch, pyro
     import pyro.contrib.gp as gp
     sys.path.insert(0, ROOT)
@@ -156,8 +175,8 @@ def train(kname, z, stop, train_file, threads, lr=0.01, epoc=500, ls=(1.0, 1.0))
     ls = torch.tensor([float(ls[0]), float(ls[1])])
     kernel = {"RBF": gp.kernels.RBF, "Matern32": gp.kernels.Matern32,
               "Matern52": gp.kernels.Matern52, "RQ": gp.kernels.RationalQuadratic}[kname](input_dim=2, lengthscale=ls)
-    n = z // len(LAYOUT)
-    xu0 = torch.Tensor([[s, e] for (s, lo, hi) in LAYOUT for e in np.linspace(lo, hi, n)])
+    n = z // len(lay)
+    xu0 = torch.Tensor([[s, e] for (s, lo, hi) in lay for e in np.linspace(lo, hi, n)])
     sgpr = SGPR(X, y, kernel, Xu=xu0, jitter=1e-6, noise=X.new_tensor(0.01))
     optimizer = torch.optim.Adam(sgpr.parameters(), lr=lr)
     loss_fn = pyro.infer.TraceMeanField_ELBO().differentiable_loss
@@ -355,6 +374,8 @@ def main():
     ap.add_argument("--ls-s", default="1",
                     help="length scale of the state S: a number, or 'interval' (largest interval between adjacent values of S in the training file)")
     ap.add_argument("--ls-e", type=float, default=1.0, help="length scale of the scaled electric field")
+    ap.add_argument("--layout", default="implemented", choices=["implemented", "states3", "training"],
+                    help="layout of the initial inducing points (see the head of this file)")
     ap.add_argument("--train-repeat", type=int, default=1,
                     help="number of trainings for the runs without optimization and for the GPR. The models are identical; "
                          "train_time is the median and train_time_first is the first one. A run with optimization is trained once.")
@@ -398,6 +419,9 @@ def main():
             a.Z = [0]; a.stop = ["none"]
         ls0 = (length_scale_s(a.ls_s, a.train), a.ls_e)
         print("length scale (initial value): S %g (--ls-s %s), E %g" % (ls0[0], a.ls_s, ls0[1]), flush=True)
+        lay0 = layout(a.layout, a.train)
+        if a.layout != "implemented":
+            print("layout of the inducing points: %s (%d groups; states %s)" % (a.layout, len(lay0), " ".join("%g" % g[0] for g in lay0)), flush=True)
         for kname in a.kernels:
             for z in a.Z:
                 for stop in a.stop:
@@ -410,7 +434,7 @@ def main():
                         if a.model == "gpr":
                             model, info = train_gpr(kname, a.train, a.threads, ls=ls0)
                         else:
-                            model, info = train(kname, z, stop, a.train, a.threads, ls=ls0)
+                            model, info = train(kname, z, stop, a.train, a.threads, ls=ls0, lay=lay0)
                         ts.append(info["train_time"])
                     info.update(train_time=float(np.median(ts)), train_time_first=ts[0], train_repeat=reps,
                                 hspice_repeat=0 if a.dry_run else a.repeat)
